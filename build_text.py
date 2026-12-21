@@ -9,7 +9,9 @@ Run locally after exporting a fresh index.html from the Human Almanac Space:
     python3 build_text.py
 It re-adds the <script src="text-overrides.js"> tag and the override applier
 if the export dropped them, so Alex's text in content.md always wins over
-whatever prose the export contains.
+whatever prose the export contains. It also re-injects the HA_MOTION
+micro-animation layer (MOTION_CSS below is its source of truth) and the
+figure-animation hooks, so an export cannot silently drop the site's motion.
 
 Safety: any malformed content.md (missing section, unknown id, bad Key
 figures line) makes this script exit nonzero and write nothing, so the live
@@ -216,6 +218,139 @@ if(window.HA_TEXT){(function(T){
 """
 
 
+MOTION_CSS = """
+/* HA_MOTION:BEGIN — micro-animation layer. Source of truth is MOTION_CSS in
+   build_text.py; edit it there, not in index.html (exports overwrite this).
+   Rubric budget: 150-250ms state transitions, figure motion that preserves
+   object constancy, no scroll-jacking/parallax/hover-only content, and
+   everything collapses to instant under prefers-reduced-motion. */
+:root{--ha-ease:cubic-bezier(.22,.61,.36,1);--ha-fast:140ms;--ha-med:220ms}
+::selection{background:var(--accent);color:var(--accent-ink)}
+@keyframes ha-rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes ha-fade{from{opacity:0}to{opacity:1}}
+@keyframes ha-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes ha-draw{to{stroke-dashoffset:0}}
+@keyframes ha-area{from{opacity:0}to{opacity:.3}}
+@keyframes ha-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes ha-dot{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+/* Page entry: each screen's blocks settle in with a short stagger. */
+.screen.active>*{animation:ha-rise 380ms var(--ha-ease) both}
+.screen.active>*:nth-child(2){animation-delay:40ms}
+.screen.active>*:nth-child(3){animation-delay:80ms}
+.screen.active>*:nth-child(4){animation-delay:120ms}
+.screen.active>*:nth-child(5){animation-delay:160ms}
+.screen.active>*:nth-child(n+6){animation-delay:200ms}
+/* Instruments: question/result changes crossfade instead of snapping. */
+.quiz-card>*{animation:ha-rise 300ms var(--ha-ease) both}
+.quiz-card>*:nth-child(2){animation-delay:30ms}
+.quiz-card>*:nth-child(3){animation-delay:60ms}
+.quiz-card>*:nth-child(n+4){animation-delay:90ms}
+#daily-result>*,#calc-out>*{animation:ha-rise 360ms var(--ha-ease) both}
+#daily-result>*:nth-child(2),#calc-out>*:nth-child(2){animation-delay:70ms}
+#daily-result>*:nth-child(n+3),#calc-out>*:nth-child(n+3){animation-delay:140ms}
+.progress i{transition:width 350ms var(--ha-ease)}
+/* Figures: curves draw, areas fade under them, bars grow, dots land,
+   labels arrive last — the figure assembles in reading order. */
+figure{transition:border-color var(--ha-med) var(--ha-ease),background-color var(--ha-med) var(--ha-ease)}
+figure svg text{animation:ha-fade 500ms var(--ha-ease) 250ms both}
+figure svg .ha-curve{stroke-dasharray:1;stroke-dashoffset:1;animation:ha-draw 800ms var(--ha-ease) 150ms forwards}
+figure svg .ha-curve~.ha-curve{animation-delay:320ms}
+figure svg .ha-area{animation:ha-area 700ms var(--ha-ease) 350ms both}
+figure svg .ha-bar{transform-box:fill-box;transform-origin:left center;animation:ha-bar 650ms var(--ha-ease) both}
+figure svg circle{transform-box:fill-box;transform-origin:center;animation:ha-dot 450ms var(--ha-ease) 280ms both}
+/* Theme change crossfades instead of flashing. */
+body,header.site,footer.site,.edition-bar,.today-strip,.daily-panel,.quiz-card,.sharecard,.cite,.warnline,figure{
+ transition:background-color 260ms var(--ha-ease),color 260ms var(--ha-ease),border-color 260ms var(--ha-ease)}
+figure svg *{transition:fill 260ms var(--ha-ease),stroke 260ms var(--ha-ease)}
+/* Links and navigation. */
+a{transition:color var(--ha-fast) var(--ha-ease),text-decoration-color var(--ha-fast) var(--ha-ease),text-underline-offset var(--ha-fast) var(--ha-ease)}
+nav.main a,nav.main button{transition:background-color var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease),box-shadow var(--ha-med) var(--ha-ease)}
+nav.main a:hover,nav.main button:hover{background:var(--sheet);background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent)}
+nav.main a:active,nav.main button:active{transform:translateY(1px)}
+.wordmark svg line{transform-box:fill-box;transform-origin:bottom;transition:transform 300ms var(--ha-ease)}
+.wordmark:hover svg line:nth-child(2){transform:scaleY(1.35)}
+.wordmark:hover svg line:nth-child(3){transform:scaleY(.72);transition-delay:30ms}
+.wordmark:hover svg line:nth-child(4){transform:scaleY(1.12);transition-delay:60ms}
+.wordmark:hover svg line:nth-child(5){transform:scaleY(1.45);transition-delay:90ms}
+.wordmark:hover svg line:nth-child(6){transform:scaleY(.8);transition-delay:120ms}
+footer.site a,footer.site button{transition:color var(--ha-fast) var(--ha-ease),padding-left var(--ha-fast) var(--ha-ease)}
+footer.site a:hover,footer.site button:hover{padding-left:4px}
+#skip-link{transition:top 200ms var(--ha-ease)}
+/* Buttons and tappable rows. */
+.btn{transition:transform var(--ha-fast) var(--ha-ease),box-shadow var(--ha-fast) var(--ha-ease),background-color var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease),border-color var(--ha-fast) var(--ha-ease),opacity var(--ha-fast) var(--ha-ease)}
+.btn:hover:not([disabled]){transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.btn.secondary:hover:not([disabled]){background:var(--sheet);border-color:var(--accent);color:var(--accent)}
+.btn:active:not([disabled]){transform:translateY(0) scale(.99);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.entry-row{transition:background-color var(--ha-fast) var(--ha-ease),transform var(--ha-fast) var(--ha-ease)}
+.entry-row .et{transition:text-underline-offset var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease)}
+.entry-row .et::after{content:" \\2192";display:inline-block;opacity:0;transform:translateX(-4px);transition:opacity var(--ha-fast) var(--ha-ease),transform var(--ha-fast) var(--ha-ease)}
+.entry-row .grade{transition:border-color var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease)}
+.entry-row:hover{background:var(--sheet);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.entry-row:hover .et{text-underline-offset:5px}
+.entry-row:hover .et::after{opacity:1;transform:none}
+.entry-row:hover .grade{border-color:var(--accent);color:var(--accent)}
+.claims-list a,.instrument a{transition:background-color var(--ha-fast) var(--ha-ease),transform var(--ha-fast) var(--ha-ease)}
+.claims-list .claim,.instrument .claim{transition:color var(--ha-fast) var(--ha-ease)}
+.claims-list a:hover,.instrument a:hover{background:var(--sheet);background:color-mix(in srgb,var(--accent) 6%,transparent);transform:translateX(3px)}
+.claims-list a:hover .claim,.instrument a:hover .claim{color:var(--accent)}
+.verdict,.start-here a,.related a,.related button{transition:transform var(--ha-fast) var(--ha-ease),box-shadow var(--ha-fast) var(--ha-ease),border-color var(--ha-fast) var(--ha-ease),background-color var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease)}
+.verdict:hover,.start-here a:hover,.related a:hover,.related button:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.verdict:active,.start-here a:active,.related a:active,.related button:active{transform:translateY(0) scale(.99)}
+.az a,.sources a,.crumb a,.examples button{transition:color var(--ha-fast) var(--ha-ease),text-underline-offset var(--ha-fast) var(--ha-ease),background-color var(--ha-fast) var(--ha-ease)}
+.az a:hover,.sources a:hover,.crumb a:hover,.examples button:hover{text-underline-offset:5px}
+tbody tr{transition:background-color var(--ha-fast) var(--ha-ease)}
+tbody tr:hover{background:var(--sheet);background:color-mix(in srgb,var(--accent) 5%,transparent)}
+/* Search and form controls. */
+.searchrow{transition:border-color var(--ha-fast) var(--ha-ease),box-shadow var(--ha-fast) var(--ha-ease)}
+.searchrow:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.searchrow button{transition:background-color var(--ha-fast) var(--ha-ease),opacity var(--ha-fast) var(--ha-ease)}
+.searchrow button:hover{opacity:.88}
+.header-search input,.field input,.field select,.field textarea{transition:border-color var(--ha-fast) var(--ha-ease),box-shadow var(--ha-fast) var(--ha-ease),background-color var(--ha-med) var(--ha-ease)}
+.header-search input:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent);outline:none}
+#global-results:not([hidden]){animation:ha-pop 200ms var(--ha-ease) both}
+#global-results a,#search-results a{transition:background-color var(--ha-fast) var(--ha-ease),padding-left var(--ha-fast) var(--ha-ease),color var(--ha-fast) var(--ha-ease)}
+#global-results a:hover,#search-results a:hover{background:var(--paper);background:color-mix(in srgb,var(--accent) 7%,transparent);padding-left:8px;color:var(--accent)}
+.opts label{transition:border-color var(--ha-fast) var(--ha-ease),background-color var(--ha-fast) var(--ha-ease),transform var(--ha-fast) var(--ha-ease)}
+.opts label:hover{border-color:var(--accent)}
+.opts label:has(input:checked){border-color:var(--accent);background:var(--warn);background:color-mix(in srgb,var(--accent) 9%,var(--sheet));transform:translateX(2px)}
+input[type=range]{cursor:pointer}
+.guess-out{transition:color var(--ha-fast) var(--ha-ease)}
+/* Touch devices: no sticky hover lifts. */
+@media (hover:none){
+ .btn:hover:not([disabled]),.verdict:hover,.start-here a:hover,.related a:hover,.related button:hover,
+ .claims-list a:hover,.instrument a:hover{transform:none;box-shadow:none}
+ .entry-row:hover .et::after{opacity:0}
+}
+/* Reduced motion and print: everything instant and fully drawn. */
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ figure svg .ha-curve{stroke-dashoffset:0!important}
+ figure svg .ha-area{opacity:.3!important}
+}
+@media print{
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ figure svg .ha-curve{stroke-dashoffset:0!important}
+ figure svg .ha-area{opacity:.3!important}
+}
+/* HA_MOTION:END */
+"""
+
+# Figure-animation hooks in the site's JS: class + pathLength so CSS can draw
+# curves in, fade their areas, and grow bars. Exact-string, idempotent.
+MOTION_HOOKS = [
+    ("'<path d=\"'+pts+'L'+X(xmax)+' '+base+' L'+X(xmin)+' '+base+' Z\" fill=\"'+col+'\" opacity=\"0.30\"/>'",
+     "'<path class=\"ha-area\" d=\"'+pts+'L'+X(xmax)+' '+base+' L'+X(xmin)+' '+base+' Z\" fill=\"'+col+'\" opacity=\"0.30\"/>'"),
+    ("'<path d=\"'+pts+'\" fill=\"none\" stroke=\"'+col+'\" stroke-width=\"4\"/>'",
+     "'<path class=\"ha-curve\" pathLength=\"1\" d=\"'+pts+'\" fill=\"none\" stroke=\"'+col+'\" stroke-width=\"4\"/>'"),
+    ("'<path d=\"M'+pts2+'\" fill=\"none\" stroke=\"var(--dist2)\" stroke-width=\"4\"/>'",
+     "'<path class=\"ha-curve\" pathLength=\"1\" d=\"M'+pts2+'\" fill=\"none\" stroke=\"var(--dist2)\" stroke-width=\"4\"/>'"),
+    ("'<path d=\"'+pts+'\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3.5\"/>'",
+     "'<path class=\"ha-curve\" pathLength=\"1\" d=\"'+pts+'\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3.5\"/>'"),
+    ("s+='<rect x=\"'+barX+'\" y=\"'+y+'\" width=\"'+w+'\" height=\"'+bh+'\" fill=\"var(--dist2)\" opacity=\"0.85\"/>';",
+     "s+='<rect class=\"ha-bar\" style=\"animation-delay:'+(120+i*55)+'ms\" x=\"'+barX+'\" y=\"'+y+'\" width=\"'+w+'\" height=\"'+bh+'\" fill=\"var(--dist2)\" opacity=\"0.85\"/>';"),
+]
+
+
 def patch_index(html):
     changed = False
     if 'src="text-overrides.js"' not in html:
@@ -229,6 +364,20 @@ def patch_index(html):
         anchor_at = html.index("\n];\nvar DAILY=", claims_at)
         html = html[:anchor_at] + "\n];" + APPLIER + html[anchor_at + len("\n];"):]
         changed = True
+    # Motion layer: replace the marked block, or inject before </style>.
+    motion_re = re.compile(r"\n?/\* HA_MOTION:BEGIN.*?/\* HA_MOTION:END \*/\n", re.S)
+    if motion_re.search(html):
+        new_html = motion_re.sub(lambda _: MOTION_CSS, html, count=1)
+    elif "</style>" in html:
+        new_html = html.replace("</style>", MOTION_CSS + "</style>", 1)
+    else:
+        fail("index.html: cannot find </style> to inject the HA_MOTION layer")
+    if new_html != html:
+        html, changed = new_html, True
+    for old, new in MOTION_HOOKS:
+        if old in html:
+            html = html.replace(old, new, 1)
+            changed = True
     return html, changed
 
 

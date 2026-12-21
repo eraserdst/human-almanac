@@ -44,3 +44,10 @@ before uploading, then upload `index.html` (and `text-overrides.js` if it
 changed). Never overwrite content.md from an export: if prose changed in the
 Space, port that change into content.md instead, or Alex's text will
 silently override it.
+
+The site's micro-animations (page-entry stagger, hover/press states, search
+dropdown, theme crossfade, figures drawing/growing in) live in the HA_MOTION
+layer. Its source of truth is `MOTION_CSS` in `build_text.py`, which
+re-injects it (and the figure-animation hooks) into index.html on every run,
+so a Space export cannot silently drop the motion. Edit motion there, then
+run `python3 build_text.py` and upload both files.
