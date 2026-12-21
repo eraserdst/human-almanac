@@ -281,6 +281,7 @@ footer.site a{display:flex;align-items:center;padding:5px 0;min-height:44px;colo
 </div>
 <p class="small" style="margin-top:18px">Figures and estimate records may be reused with attribution to the Human Almanac and the original source named on each figure.</p>
 </div></footer>
+<script src="text-overrides.js"></script>
 <script>
 "use strict";
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -666,6 +667,17 @@ var CLAIMS=[
  lines:[["Plenty of women are taller than plenty of men.","Correct, and quantified in Entry 003: overlap ≈35%.","Overlap and mean difference coexist. “Basically the same” denies a 13.7 cm gap that no measured national sample contradicts."]],
  change:"Measured national samples showing a near-zero mean gap would overturn this; none exist in NHANES or NCD-RisC data.",entry:"height-sex"}
 ];
+/* HA_TEXT_APPLY: prose from content.md (via build_text.py) overrides the
+   entry/claim text above. content.md is the source of truth for site text. */
+if(window.HA_TEXT){(function(T){
+ ENTRIES.forEach(function(e){var o=T.entries&&T.entries[e.id];if(!o)return;
+  ["title","q","answer","kv","brief","measured","variation","change","misread","keys"].forEach(function(k){if(o[k]!=null)e[k]=o[k]});
+  ["fig","fig2"].forEach(function(f){if(o[f]&&e[f])["title","caption","anno","prov"].forEach(function(k){if(o[f][k]!=null)e[f][k]=o[f][k]})});
+ });
+ CLAIMS.forEach(function(c){var o=T.claims&&T.claims[c.id];if(!o)return;
+  ["claim","verdict","why","lines","change"].forEach(function(k){if(o[k]!=null)c[k]=o[k]})});
+})(window.HA_TEXT);}
+
 var DAILY=[
 {q:"What share of U.S. adults had obesity (BMI ≥30) in 2021–2023?",unit:"%",min:5,max:70,step:0.5,answer:40.3,entry:"body-mass",note:"40.3%, age-adjusted, measured in NHANES — up from 13.4% in 1960–62."},
 {q:"By how many centimetres do U.S. men exceed women in mean height?",unit:"cm",min:0,max:30,step:0.5,answer:13.7,entry:"height-sex",note:"13.7 cm (175.0 vs 161.3 cm), with about 35% of the distributions overlapping."},
