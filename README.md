@@ -51,3 +51,15 @@ layer. Its source of truth is `MOTION_CSS` in `build_text.py`, which
 re-injects it (and the figure-animation hooks) into index.html on every run,
 so a Space export cannot silently drop the motion. Edit motion there, then
 run `python3 build_text.py` and upload both files.
+
+## Clean per-page URLs
+
+Every entry, claim, and tool has its own address — `/entries/height-sex/`,
+`/claims/same-height/`, `/daily/`, `/measure/big-five/`, … — as a generated
+static page with its own title, description, canonical, share card, and a
+plain-text summary of the answer. `build_pages.py` stamps them out (plus
+`404.html`, `sitemap.xml`, `robots.txt`) on every `build_text.py` run,
+including in GitHub Actions when content.md changes, so they cannot drift
+from the manuscript. The generated folders (`entries/`, `claims/`,
+`measure/`, …) are build output: never edit them by hand. Old `#/entry/…`
+hash links still work; the router redirects them to the clean address.

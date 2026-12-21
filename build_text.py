@@ -11,7 +11,9 @@ It re-adds the <script src="text-overrides.js"> tag and the override applier
 if the export dropped them, so Alex's text in content.md always wins over
 whatever prose the export contains. It also re-injects the HA_MOTION
 micro-animation layer (MOTION_CSS below is its source of truth) and the
-figure-animation hooks, so an export cannot silently drop the site's motion.
+figure-animation hooks, so an export cannot silently drop the site's motion,
+rewrites the router/links to clean per-page URLs (legacy #/ links redirect),
+and regenerates the static page for every clean URL via build_pages.py.
 
 Safety: any malformed content.md (missing section, unknown id, bad Key
 figures line) makes this script exit nonzero and write nothing, so the live
@@ -351,6 +353,202 @@ MOTION_HOOKS = [
 ]
 
 
+# Clean per-page URLs (Alex, 2026-12-21): every entry/claim/tool is its own
+# address (/entries/height-sex/, /daily/, /claims/<id>/, ...) instead of a
+# #/ hash route on one page, so each can rank, unfurl, and be cited as its
+# own page. build_pages.py stamps a static page per route with its own
+# title/meta/canonical/OG; this patch rewrites the router and every
+# internal/share link to the clean paths and keeps legacy #/ links working
+# by redirecting them. Applied here so a Space export cannot silently
+# revert the site to hash routing; fails loudly if the export's router
+# changed shape.
+CLEAN_URL_BLOCKS = [
+    (
+        'var SHARE_BASE="https://humanalmanac.org"; /* registered domain; share/citation text carries absolute URLs with the hash route appended */\n'
+        'function shareURL(hash){return SHARE_BASE?SHARE_BASE+"/"+hash:hash}',
+        'var SHARE_BASE="https://humanalmanac.org"; /* registered domain; share/citation text carries absolute clean URLs */\n'
+        'function shareURL(path){return SHARE_BASE?SHARE_BASE+path:path}',
+    ),
+    (
+        'function go(html,nav,title){app.innerHTML=html;setNav(nav||"");document.title=(title?title+" · ":"")+"Human Almanac";window.scrollTo(0,0);bindGo(app);',
+        'function go(html,nav,title,desc){app.innerHTML=html;setNav(nav||"");document.title=(title?title+" · ":"")+"Human Almanac";syncMeta(desc);window.scrollTo(0,0);bindGo(app);',
+    ),
+    (
+        'function hrefFor(go,arg){return "#/"+go+(arg?"/"+arg:"")}',
+        'function hrefFor(go,arg){return pathFor(go,arg)}',
+    ),
+    (
+        ' go(h,"home","Entry "+e.no+" · "+e.title);',
+        ' go(h,"home","Entry "+e.no+" · "+e.title,e.q);',
+    ),
+    (
+        ' go(h,"claims",c.claim);',
+        ' go(h,"claims",c.claim,"Verdict: "+c.verdict+". "+c.why);',
+    ),
+    (
+        'function route(name,arg){name=String(name).toLowerCase();if(arg)arg=String(arg).toLowerCase();\n'
+        ' var hash="#/"+name+(arg?"/"+arg:"");\n'
+        ' if(!routing&&location.hash!==hash){try{history.pushState(null,"",hash)}catch(e){}}',
+        'function route(name,arg){name=String(name).toLowerCase();if(arg)arg=String(arg).toLowerCase();\n'
+        ' var path=pathFor(name,arg);\n'
+        ' if(!routing&&location.pathname!==path){try{history.pushState(null,"",path)}catch(e){}}',
+    ),
+    (
+        ' else notFoundScreen("#/"+name+(arg?"/"+arg:""));',
+        ' else notFoundScreen(pathFor(name,arg));',
+    ),
+    (
+        'bindGo(document);\n'
+        'window.addEventListener("hashchange",function(){if(location.hash!=="#main")parseHash()});\n'
+        'document.getElementById("skip-link").addEventListener("click",function(ev){ev.preventDefault();var m=document.getElementById("main");m.focus({preventScroll:true});m.scrollIntoView()});\n'
+        'function parseHash(){\n'
+        ' var parts=location.hash.replace(/^#\\//,"").split("/");\n'
+        ' var name=(parts[0]||"home").toLowerCase(),arg=parts[1]?parts[1].toLowerCase():undefined;\n'
+        ' var known={home:1,index:1,entry:1,measure:1,bigfive:1,calc:1,daily:1,claims:1,claim:1,methods:1,corrections:1};\n'
+        ' if(location.hash&&location.hash.indexOf("#/")!==0&&location.hash!=="#main"){routing=true;notFoundScreen(location.hash);routing=false;return}\n'
+        ' routing=true;route(known[name]?name:"__404",arg);routing=false;\n'
+        '}',
+        r'''bindGo(document);
+/* HA_CLEAN_URLS: clean per-page paths; legacy #/ routes redirect here. */
+var HA_PATHS={home:"/",index:"/index-a-z/",measure:"/measure/",bigfive:"/measure/big-five/",calc:"/measure/height-bmi/",daily:"/daily/",claims:"/claims/",methods:"/methods/",corrections:"/corrections/"};
+function pathFor(name,arg){
+ if(name==="entry")return "/entries/"+(arg||"")+"/";
+ if(name==="claim")return "/claims/"+(arg||"")+"/";
+ return HA_PATHS[name]||"/"+name+"/";
+}
+function routeFromPath(pathname){
+ var parts=pathname.split("/").filter(function(p){return p}).map(function(p){try{return decodeURIComponent(p).toLowerCase()}catch(e){return p.toLowerCase()}});
+ if(!parts.length)return["home"];
+ if(parts.length===1){
+  if(parts[0]==="index-a-z"||parts[0]==="index")return["index"];
+  if(parts[0]==="measure")return["measure"];
+  if(parts[0]==="bigfive")return["bigfive"];
+  if(parts[0]==="calc")return["calc"];
+  if(parts[0]==="daily")return["daily"];
+  if(parts[0]==="claims")return["claims"];
+  if(parts[0]==="methods")return["methods"];
+  if(parts[0]==="corrections")return["corrections"];
+ }
+ if(parts.length===2){
+  if(parts[0]==="entries"||parts[0]==="entry")return["entry",parts[1]];
+  if(parts[0]==="claims"||parts[0]==="claim")return["claim",parts[1]];
+  if(parts[0]==="measure"&&parts[1]==="big-five")return["bigfive"];
+  if(parts[0]==="measure"&&parts[1]==="height-bmi")return["calc"];
+ }
+ return null;
+}
+function syncMeta(desc){
+ var url=SHARE_BASE+location.pathname;
+ function set(sel,attr,val){var el=document.querySelector(sel);if(el)el.setAttribute(attr,val)}
+ set('link[rel="canonical"]',"href",url);
+ set('meta[property="og:url"]',"content",url);
+ set('meta[property="og:title"]',"content",document.title);
+ set('meta[name="twitter:title"]',"content",document.title);
+ var d=desc||"Measured human variation with overlap and uncertainty shown: intelligence, height, income, fertility, lifespan — every number sourced, figures with downloadable estimate records.";
+ set('meta[name="description"]',"content",d);
+ set('meta[property="og:description"]',"content",d);
+ set('meta[name="twitter:description"]',"content",d);
+}
+function parseLocation(){
+ if(location.hash&&location.hash.indexOf("#/")===0){
+  var parts=location.hash.replace(/^#\//,"").split("/");
+  var name=(parts[0]||"home").toLowerCase(),arg=parts[1]?parts[1].toLowerCase():undefined;
+  var known={home:1,index:1,entry:1,measure:1,bigfive:1,calc:1,daily:1,claims:1,claim:1,methods:1,corrections:1};
+  if(!known[name]){routing=true;notFoundScreen(location.hash);routing=false;return}
+  try{history.replaceState(null,"",pathFor(name,arg))}catch(e){}
+  routing=true;route(name,arg);routing=false;return;
+ }
+ if(location.hash&&location.hash!=="#main"){routing=true;notFoundScreen(location.hash);routing=false;return}
+ var r=routeFromPath(location.pathname);
+ if(!r){routing=true;notFoundScreen(location.pathname);routing=false;return}
+ var canonical=pathFor(r[0],r[1]);
+ if(location.pathname!==canonical){try{history.replaceState(null,"",canonical)}catch(e){}}
+ routing=true;route(r[0],r[1]);routing=false;
+}
+window.addEventListener("popstate",parseLocation);
+window.addEventListener("hashchange",function(){if(location.hash!=="#main")parseLocation()});
+document.addEventListener("click",function(ev){
+ if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+ var a=ev.target&&ev.target.closest?ev.target.closest("a[href]"):null;
+ if(!a||a.target==="_blank"||a.hasAttribute("download"))return;
+ var url;try{url=new URL(a.href)}catch(e){return}
+ if(url.origin!==location.origin)return;
+ if(url.hash&&url.hash.indexOf("#/")===0){ev.preventDefault();location.hash=url.hash;return}
+ if(url.hash==="#main")return;
+ if(!routeFromPath(url.pathname))return;
+ ev.preventDefault();
+ if(url.pathname===location.pathname){window.scrollTo(0,0);return}
+ try{history.pushState(null,"",url.pathname)}catch(e){location.href=url.pathname;return}
+ parseLocation();
+});
+document.getElementById("skip-link").addEventListener("click",function(ev){ev.preventDefault();var m=document.getElementById("main");m.focus({preventScroll:true});m.scrollIntoView()});''',
+    ),
+    (
+        "\nparseHash();\n",
+        "\nparseLocation();\n",
+    ),
+]
+
+CLEAN_URL_LINKS = [
+    ('href="#/home"', 'href="/"'),
+    ('href="#/index"', 'href="/index-a-z/"'),
+    ('href="#/measure"', 'href="/measure/"'),
+    ('href="#/bigfive"', 'href="/measure/big-five/"'),
+    ('href="#/calc"', 'href="/measure/height-bmi/"'),
+    ('href="#/daily"', 'href="/daily/"'),
+    ('href="#/claims"', 'href="/claims/"'),
+    ('href="#/claim/', 'href="/claims/'),
+    ('href="#/entry/', 'href="/entries/'),
+    ('href="#/methods"', 'href="/methods/"'),
+    ('href="#/corrections"', 'href="/corrections/"'),
+    ('shareURL("#/entry/', 'shareURL("/entries/'),
+    ("shareURL('#/entry/", "shareURL('/entries/"),
+    ('shareURL("#/bigfive")', 'shareURL("/measure/big-five/")'),
+    ('shareURL("#/calc")', 'shareURL("/measure/height-bmi/")'),
+    ('shareURL("#/daily")', 'shareURL("/daily/")'),
+    ("shareURL('#/claim/", "shareURL('/claims/"),
+    ('https://humanalmanac.org/#/entry/', 'https://humanalmanac.org/entries/'),
+    ('notFoundScreen(id?"#/entry/"+id:"#/entry")',
+     'notFoundScreen(id?"/entries/"+id+"/":"/entries/")'),
+    ('notFoundScreen("#/claim/"+id)', 'notFoundScreen("/claims/"+id+"/")'),
+]
+
+
+def patch_clean_urls(html):
+    changed = False
+    for old, new in CLEAN_URL_BLOCKS:
+        if old in html:
+            html = html.replace(old, new, 1)
+            changed = True
+        elif new not in html:
+            fail("index.html: clean-URL patch cannot find its anchor — "
+                 "the export's router changed shape; update CLEAN_URL_BLOCKS "
+                 f"in build_text.py. Missing anchor starts: {old[:80]!r}")
+    for old, new in CLEAN_URL_LINKS:
+        if old in html:
+            html = html.replace(old, new)
+            changed = True
+    # Canonical clean URLs end in a slash; dynamic hrefs/share URLs built
+    # from ids need it appended explicitly.
+    for pattern, repl in [
+        (r'href="/(entries|claims)/([a-z0-9-]+)"', r'href="/\1/\2/"'),
+        (r"""href="/(entries|claims)/'\+([A-Za-z_.]+)\+'\"""",
+         r"""href="/\1/'+\2+'/" """.strip()),
+        (r"""shareURL\(["']/(entries|claims)/["']\+([A-Za-z_.]+)\)""",
+         r"""shareURL("/\1/"+\2+"/")"""),
+        (r"https://humanalmanac\.org/entries/'\+e\.id\+'</span>",
+         r"https://humanalmanac.org/entries/'+e.id+'/</span>"),
+    ]:
+        html, n = re.subn(pattern, repl, html)
+        changed = changed or n > 0
+    for leftover in ('href="#/', 'shareURL("#/', "shareURL('#/", "parseHash"):
+        if leftover in html:
+            fail(f"index.html: clean-URL patch left {leftover!r} behind")
+    if "HA_CLEAN_URLS" not in html:
+        fail("index.html: HA_CLEAN_URLS router missing after patch")
+    return html, changed
+
+
 def patch_index(html):
     changed = False
     if 'src="text-overrides.js"' not in html:
@@ -378,7 +576,8 @@ def patch_index(html):
         if old in html:
             html = html.replace(old, new, 1)
             changed = True
-    return html, changed
+    html, clean_changed = patch_clean_urls(html)
+    return html, changed or clean_changed
 
 
 def main():
@@ -414,8 +613,15 @@ def main():
     patched, changed = patch_index(index_html)
     if changed:
         INDEX.write_text(patched, encoding="utf-8")
+    # Stamp a static page per clean URL (own title/meta/canonical/OG,
+    # plain-text answer summary, sitemap/robots/404). Imported here so
+    # build_pages stays usable standalone and no import cycle forms.
+    sys.path.insert(0, str(ROOT))
+    import build_pages
+    pages, pages_changed = build_pages.generate(patched, entries, claims)
     print(f"build_text: wrote {OUT.name} ({len(entries)} entries, {len(claims)} claims)"
-          + ("; patched index.html" if changed else "; index.html already patched"))
+          + ("; patched index.html" if changed else "; index.html already patched")
+          + f"; generated {pages} clean-URL pages ({pages_changed} files changed)")
 
 
 if __name__ == "__main__":
