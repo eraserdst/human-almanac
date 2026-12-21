@@ -1,10 +1,18 @@
 name: Build site text
 
+# Editing content.md and committing is enough: this rebuilds
+# text-overrides.js and the static clean-URL pages from it and commits
+# the result, and GitHub Pages serves the new text. If content.md is
+# malformed the build fails and the previous text stays live.
+
 on:
+  workflow_dispatch:
   push:
     paths:
       - content.md
       - build_text.py
+      - build_pages.py
+      - index.html
 
 permissions:
   contents: write
@@ -14,16 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Rebuild text-overrides.js from content.md
+      - name: Rebuild text-overrides.js and clean-URL pages
         run: python3 build_text.py
       - name: Commit regenerated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add text-overrides.js index.html
+          git add text-overrides.js index.html 404.html sitemap.xml robots.txt .nojekyll entries claims measure daily methods corrections index-a-z
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Rebuild site text from content.md"
+            git commit -m "Rebuild site text and clean-URL pages"
             git push
           fi
