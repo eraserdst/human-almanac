@@ -1,0 +1,29 @@
+name: Build site text
+
+on:
+  push:
+    paths:
+      - content.md
+      - build_text.py
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild text-overrides.js from content.md
+        run: python3 build_text.py
+      - name: Commit regenerated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add text-overrides.js index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Rebuild site text from content.md"
+            git push
+          fi
