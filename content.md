@@ -24,7 +24,7 @@ Rules of the road:
 
 ## Question
 
-How is IQ distributed, and how heritable is it by age?
+How is intelligence distributed, how heritable is it, and what does it predict?
 
 ## Answer
 
