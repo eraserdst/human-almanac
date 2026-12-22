@@ -431,6 +431,17 @@ input[type=range]{cursor:pointer}
 @media (min-width:701px) and (max-width:1100px){
  figure.fig-wide{margin-left:0;margin-right:0}
 }
+/* Topic pages (Alex, 2026-12-21): a broader topic is subsections of
+   ~350 words each, every one figure-led and readable standalone. */
+.topic-sub{border-top:2px solid var(--strong);margin-top:26px;padding-top:16px}
+.topic-sub h2{margin-top:0}
+.topic-sub .takeaway{font-size:18px;line-height:1.42;font-weight:600;max-width:62ch}
+.topic-sub .sub-no{font-family:var(--mono);font-size:12.5px;color:var(--faint);font-weight:400}
+@media (min-width:901px){
+ .topic-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:30px;align-items:start}
+ .topic-grid figure{margin:4px 0}
+ .topic-grid .topic-text p{max-width:58ch}
+}
 /* HA_SCALE:END */
 </style>
 </head>
@@ -1288,6 +1299,67 @@ function indexScreen(){
  h+='</div></section>';
  go(h,"index","Index A–Z");bindSearch();
 }
+
+/* HA_TOPIC:BEGIN — broader-topic template; source of truth is TOPIC_JS in build_text.py. */
+function topicHTML(e){
+ return e.topic.map(function(s,i){
+  var fig=s.fig==="fig"?e.fig:s.fig==="fig2"?e.fig2:s.fig;
+  return '<article class="topic-sub" id="sub-'+s.id+'"><h2><span class="sub-no">'+(i+1)+' · </span>'+esc(s.title)+'</h2>'
+   +'<p class="takeaway">'+esc(s.takeaway)+'</p><div class="topic-grid">'
+   +figureHTML(fig,String(i+1))
+   +'<div class="topic-text">'+s.body.map(function(p){return "<p>"+esc(p)+"</p>"}).join("")+'</div>'
+   +'</div></article>';
+ }).join("");
+}
+(function(){
+ var e=entryById("intelligence");if(!e||e.topic)return;
+ e.topic=[
+  {id:"distribution",title:"The distribution: what an IQ score is",fig:"fig",
+   takeaway:"IQ is a scaled rank. 100 is the norming population's mean; 15 points is one standard deviation.",
+   body:[
+   "Intelligence tests are batteries — reasoning, vocabulary, working memory, processing speed — whose subtest scores intercorrelate positively. That shared variance is the g factor, and a full-scale IQ score is essentially a weighted summary of it. The score is not a reading from one mental organ; it is where a person sits, relative to others their age, on the common thread running through many cognitive tasks.",
+   "The scale is set by construction. Test publishers norm each edition on a representative sample and rescale raw performance to a mean of 100 and a standard deviation of 15. That is why about 68% of people score between 85 and 115 and about 95% between 70 and 130: the bell shape in Figure 1 is fitted to the norming data, not discovered in nature. A score of 130 is roughly the top 2%; 70 is roughly the bottom 2%. Because raw performance drifts upward across generations (the Flynn effect), tests are re-normed periodically, and the same raw performance earns a lower score on a newer edition.",
+   "Precision is easily overstated. A five-point gap between two people is well within typical measurement error, and the same person retested will move several points by chance alone. Read scores as bands and percentiles, not exact quantities: the difference between 100 and 115 (the 50th vs 84th percentile) is substantial; the difference between 100 and 105 is mostly noise."]},
+  {id:"heritability-age",title:"Heritability rises with age",fig:"fig2",
+   takeaway:"Genetic differences account for about a fifth of IQ differences in infancy and perhaps four-fifths in later adulthood — within the populations studied.",
+   body:[
+   "Heritability is estimated mainly from twins. Identical twins share essentially all their DNA; fraternal twins share about half of the DNA that varies. If identical pairs are much more alike in IQ than fraternal pairs, genetic differences are doing much of the work in making people differ. The estimate is a share of variation within a population, at a given age, in a given range of environments — never a share of one person's score.",
+   "That share climbs steeply across development, one of the most replicated findings in behaviour genetics (the Wilson effect). In infancy it is roughly 20%; by late adolescence twin studies put it near two-thirds; adult samples centre higher still, with values across samples roughly in the 60–80% range. The mirror image is shared environment — the part of variation attributable to growing up in the same family — which matters in childhood and fades toward zero for adult IQ. One mechanism is amplification: as people gain freedom, they select and evoke environments that match their dispositions, so small initial differences compound.",
+   "High heritability does not mean fixed. Height is highly heritable within populations and still rose about 10 cm in a century in some countries as nutrition changed. Nor does within-population heritability say anything, by itself, about the causes of differences between populations: the estimate is silent on that question, in either direction."]},
+  {id:"measured-genes",title:"Measured genes: the ladder from twins to DNA",
+   fig:{type:"bars",title:"Three different quantities: twin, SNP, and polygenic-score estimates",unit:"% of variance in intelligence",
+    rows:[["Twin heritability, later adulthood",80,60,80,null,"range"],["SNP heritability (common variants)",19,17,21,null,"ci"],["Polygenic score, out of sample",5.2]],max:100,suffix:"%",
+    prov:"Plomin & Deary 2015 · Savage et al. 2018, n=269,867, European-ancestry cohorts",
+    anno:"Dashed whisker = range across adult twin samples, not a CI. Solid = approx. 95% interval from published SE.",
+    caption:"Figure 3. Twin heritability (later adulthood, range across samples), SNP heritability from measured common variants (0.19, SE 0.01), and variance explained by a polygenic score in independent samples (up to 5.2%). These are different quantities, not one estimate shrinking: each rung down uses less of the genome's information."},
+   takeaway:"DNA measured directly explains less than twins imply, and a usable prediction explains less still: roughly 80 → 19 → 5 percent.",
+   body:[
+   "Genome-wide association studies (GWAS) test millions of common DNA variants for association with test scores. In the largest such meta-analysis of intelligence (Savage et al. 2018; 269,867 people in European-ancestry cohorts), 205 genomic loci reached significance, each with a tiny effect. Intelligence is highly polygenic: thousands of variants, none individually important, summing to a substantial total.",
+   "Figure 3 is a ladder of three different quantities. Twin heritability (~80% in later adulthood) captures all genetic influence, however transmitted. SNP heritability (19%) captures only what measured common variants tag. A polygenic score — a weighted sum of variant effects, applied to people not in the study — explained up to 5.2% of variance. The gaps are expected: rare and poorly tagged variants, imperfect effect estimates, and gene–environment interplay all sit between the rungs. The ladder should climb as samples grow; how close it gets to the twin figure is an open empirical question.",
+   "Two limits matter. First, the GWAS cohorts are overwhelmingly of European ancestry, and polygenic scores lose accuracy when applied across ancestries. Second, 5% of variance is real prediction for groups and weak prediction for a person: it shifts expected scores by a few points, with wide overlap between any two score bands."]},
+  {id:"stability-prediction",title:"Stability, and what IQ predicts",
+   fig:{type:"bars",title:"IQ is stable in adults and predicts education best, income weakly",unit:"correlation × 100",
+    rows:[["Stability, age 20, 5-year interval",76],["Later education",56],["Later occupational level",43],["Later income",20]],max:100,suffix:"",
+    prov:"Breit et al. 2024 (205 studies, n=87,408) · Strenze 2007 (longitudinal meta-analysis)",
+    anno:"Correlations multiplied by 100. Stability is test–retest rank order; outcomes are corrected longitudinal correlations.",
+    caption:"Figure 4. Rank-order stability of cognitive ability at age 20 over five years (r = .76, meta-analysis of 205 longitudinal studies), and correlations of earlier IQ with later education (.56), occupational level (.43), and income (.20) across longitudinal studies (Strenze 2007, corrected correlations)."},
+   takeaway:"After adolescence people largely keep their rank order; IQ forecasts schooling well, job level moderately, and income only weakly.",
+   body:[
+   "Rank-order stability — whether people keep their relative position — rises through childhood and is high from late adolescence onward. A 2024 meta-analysis of 205 longitudinal studies (87,408 participants) puts five-year stability at age 20 at r = .76. Childhood scores are much weaker forecasts of adult scores, which is why early testing should be read cautiously. Stability is about rank, not level: a whole cohort can gain (the Flynn effect) or an individual can learn a great deal while relative position persists.",
+   "For later outcomes, the cleanest summary pools only longitudinal studies, where IQ was measured before the outcome. Strenze (2007) found corrected correlations of .56 with educational level, .43 with occupational level, and .20 with income — about 31%, 18%, and 4% of variance respectively. The gradient is the finding: IQ is closest to school-like performance, further from the labour market, and furthest from pay, which depends on occupation, hours, place, and luck as well as ability.",
+   "Two cautions keep this honest. Parental socioeconomic status predicted the same outcomes almost as well in the same meta-analysis (.55, .38, .18), and education itself raises test scores, so the arrows run both ways. And every figure here is a group average with wide individual scatter: a correlation of .20 with income means many high scorers earn little and many average scorers earn a great deal."]}
+ ];
+ e.estimates.push(
+  ["Rank-order stability, age 20 (5-year)","0.76","correlation","205 longitudinal studies, n=87,408","2024","Meta-analysis, age/interval model","Breit et al. 2024, Psychological Bulletin","A","","","mean across cognitive abilities; g-specific estimates higher"],
+  ["IQ with later education","0.56","correlation","59 samples, n=84,828","2007","Longitudinal meta-analysis, corrected r","Strenze 2007, Intelligence","A","","","corrected for unreliability/dichotomisation"],
+  ["IQ with later occupational level","0.43","correlation","45 samples, n=72,290","2007","Longitudinal meta-analysis, corrected r","Strenze 2007, Intelligence","A","","","corrected for unreliability/dichotomisation"],
+  ["IQ with later income","0.20","correlation","31 samples, n=58,758","2007","Longitudinal meta-analysis, corrected r","Strenze 2007, Intelligence","A","","","corrected; .23 in best-designed subset"]);
+ e.sources.push(
+  ["Breit, Scherrer, Tucker-Drob & Preckel (2024), The stability of cognitive abilities: a meta-analytic review of longitudinal studies, Psychological Bulletin 150:399–439","https://doi.org/10.1037/bul0000425"],
+  ["Strenze (2007), Intelligence and socioeconomic success: a meta-analytic review of longitudinal research, Intelligence 35:401–426","https://doi.org/10.1016/j.intell.2006.09.004"]);
+})();
+/* HA_TOPIC:END */
+
 function entryScreen(id){
  var e=id?entryById(id):null;if(!e){notFoundScreen(id?"/entries/"+id+"/":"/entries/");return}
  var idxE=ENTRIES.indexOf(e),prevE=ENTRIES[idxE-1],nextE=ENTRIES[idxE+1];
@@ -1295,12 +1367,13 @@ function entryScreen(id){
  +'<h1>'+esc(e.title)+'</h1><p class="lede">'+esc(e.q)+'</p>'
  +'<div class="entry-top"><div class="one-line">'+e.kv.slice(0,3).map(function(k){return esc(k[0])+' '+esc(k[1])}).join(' · ')+'</div><div class="answer">'+e.answer+'</div>'
  +'<div class="kv'+(e.domain==="Demography"?" kv-alt":"")+'">'+e.kv.map(function(k){return '<div><div class="k">'+esc(k[0])+'</div><div class="v">'+esc(k[1])+' <small>'+esc(k[2])+'</small></div></div>'}).join("")+'</div>'
- +figureHTML(e.fig,"1")+'</div>'
+ +(e.topic?"":figureHTML(e.fig,"1"))+'</div>'
  +'<h2>In brief</h2><ul class="tight">'+e.brief.map(function(b){return "<li>"+esc(b)+"</li>"}).join("")+"</ul>";
- if(e.fig2)h+=figureHTML(e.fig2,"2");
+ if(e.topic)h+=topicHTML(e);
+ else{if(e.fig2)h+=figureHTML(e.fig2,"2");
  h+='<div class="cols"><div><h2>How it is measured</h2><p>'+esc(e.measured)+'</p></div>'
- +'<div><h2>Variation vs uncertainty</h2><p>'+esc(e.variation)+'</p></div></div>'
- +'<h2>Estimate records</h2><p class="small">The numbers behind this entry, with population, years, method, and grade. Downloadable as CSV for reuse with attribution.</p>'
+ +'<div><h2>Variation vs uncertainty</h2><p>'+esc(e.variation)+'</p></div></div>';}
+ h+='<h2>Estimate records</h2><p class="small">The numbers behind this entry, with population, years, method, and grade. Downloadable as CSV for reuse with attribution.</p>'
  +'<div class="table-scroll"><table class="wide"><caption>Entry '+e.no+' estimates</caption><thead><tr><th>Estimate</th><th class="num">Value</th><th>Population</th><th>Years</th><th>Source</th><th>Grade</th></tr></thead><tbody>'
  +e.estimates.map(function(r){return '<tr><td data-label="Estimate"><span>'+esc(r[0])+'<span class="small" style="display:block">'+esc(r[5])+'</span></span></td><td class="num" data-label="Value">'+esc(r[1])+' '+esc(r[2])+(r[8]?'<span class="small" style="display:block">'+esc(r[8])+'–'+esc(r[9])+' '+esc(r[10]||"")+'</span>':(r[10]?'<span class="small" style="display:block">'+esc(r[10])+'</span>':""))+'</td><td data-label="Population">'+esc(r[3])+'</td><td data-label="Years">'+esc(r[4])+'</td><td data-label="Source">'+esc(r[6])+'</td><td data-label="Grade"><span class="grade">'+esc(r[7])+'</span></td></tr>'}).join("")
  +'</tbody></table></div>'

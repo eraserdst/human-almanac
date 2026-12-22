@@ -3,7 +3,7 @@ window.HA_TEXT = {
  "entries": {
   "intelligence": {
    "title": "Intelligence",
-   "q": "How is IQ distributed, and how heritable is it by age?",
+   "q": "How is intelligence distributed, how heritable is it, and what does it predict?",
    "answer": "In the norming populations behind current tests (reviewed in Plomin & Deary 2015), IQ scores are scaled to a mean of <span class='big'>100</span> and standard deviation of <span class='big'>15</span> in the norming population. Within studied populations, twin-study heritability — the share <b>of variation within a population</b> — rises from about <span class='big'>20%</span> in infancy to perhaps <span class='big'>80%</span> in later adulthood; measured common DNA variants account for about <span class='big'>19%</span> of variance (SNP heritability).",
    "kv": [
     [
