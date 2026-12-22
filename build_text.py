@@ -385,8 +385,8 @@ SCALE_CSS = """
     so at desktop width it renders oversized and the figure runs tall;
     capping the rendered width brings labels to ~20px and lets the
     answer + figure share one screen. */
- figure svg{max-width:560px}
- figure.fig-wide svg{max-width:600px}
+ figure svg{max-width:520px}
+ figure.fig-wide svg{max-width:560px}
  figure.fig-wide{margin-left:-80px;margin-right:-80px}
  figcaption{font-size:13px;padding-top:7px;margin-top:6px}
  table{font-size:15px;margin:10px 0}
@@ -418,6 +418,7 @@ SCALE_CSS = """
 .topic-sub .takeaway{font-size:18px;line-height:1.42;font-weight:600;max-width:62ch}
 .topic-sub .sub-no{font-family:var(--mono);font-size:12.5px;color:var(--faint);font-weight:400}
 @media (min-width:901px){
+ .entry-top .one-line{display:none}
  .entry-top:has(figure){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:30px;align-items:start}
  .entry-top:has(figure) .one-line{grid-column:1/-1}
  .entry-top:has(figure) .answer{grid-column:1;grid-row:2}
