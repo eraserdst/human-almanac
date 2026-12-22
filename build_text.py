@@ -385,8 +385,8 @@ SCALE_CSS = """
     so at desktop width it renders oversized and the figure runs tall;
     capping the rendered width brings labels to ~20px and lets the
     answer + figure share one screen. */
- figure svg{max-width:600px}
- figure.fig-wide svg{max-width:680px}
+ figure svg{max-width:560px}
+ figure.fig-wide svg{max-width:600px}
  figure.fig-wide{margin-left:-80px;margin-right:-80px}
  figcaption{font-size:13px;padding-top:7px;margin-top:6px}
  table{font-size:15px;margin:10px 0}
@@ -459,7 +459,7 @@ function topicHTML(e){
    "High heritability does not mean fixed. Height is highly heritable within populations and still rose about 10 cm in a century in some countries as nutrition changed. Nor does within-population heritability say anything, by itself, about the causes of differences between populations: the estimate is silent on that question, in either direction."]},
   {id:"measured-genes",title:"Measured genes: the ladder from twins to DNA",
    fig:{type:"bars",title:"Three different quantities: twin, SNP, and polygenic-score estimates",unit:"% of variance in intelligence",
-    rows:[["Twin heritability, later adulthood",80,60,80,null,"range"],["SNP heritability (common variants)",19,17,21,null,"ci"],["Polygenic score, out of sample",5.2]],max:100,suffix:"%",
+    rows:[["Twin, later adulthood",80,60,80,null,"range"],["SNP, common variants",19,17,21,null,"ci"],["Polygenic score",5.2]],max:100,suffix:"%",
     prov:"Plomin & Deary 2015 · Savage et al. 2018, n=269,867, European-ancestry cohorts",
     anno:"Dashed whisker = range across adult twin samples, not a CI. Solid = approx. 95% interval from published SE.",
     caption:"Figure 3. Twin heritability (later adulthood, range across samples), SNP heritability from measured common variants (0.19, SE 0.01), and variance explained by a polygenic score in independent samples (up to 5.2%). These are different quantities, not one estimate shrinking: each rung down uses less of the genome's information."},
@@ -495,7 +495,13 @@ function topicHTML(e){
 
 def patch_topic(html):
     changed = False
-    if "HA_TOPIC:BEGIN" not in html:
+    topic_re = re.compile(r"\n?/\* HA_TOPIC:BEGIN.*?/\* HA_TOPIC:END \*/\n", re.S)
+    if topic_re.search(html):
+        new_html = topic_re.sub(lambda _: TOPIC_JS, html, count=1)
+        if new_html != html:
+            html = new_html
+            changed = True
+    else:
         anchor = "function entryScreen(id){"
         if anchor not in html:
             fail("index.html: cannot find entryScreen anchor for HA_TOPIC")
