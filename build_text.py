@@ -418,6 +418,13 @@ SCALE_CSS = """
 .topic-sub .takeaway{font-size:18px;line-height:1.42;font-weight:600;max-width:62ch}
 .topic-sub .sub-no{font-family:var(--mono);font-size:12.5px;color:var(--faint);font-weight:400}
 @media (min-width:901px){
+ .entry-top:has(figure){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:30px;align-items:start}
+ .entry-top:has(figure) .one-line{grid-column:1/-1}
+ .entry-top:has(figure) .answer{grid-column:1;grid-row:2}
+ .entry-top:has(figure) .kv{grid-column:1;grid-row:3}
+ .entry-top:has(figure) figure{grid-column:2;grid-row:2/4;margin:0}
+}
+@media (min-width:901px){
  .topic-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:30px;align-items:start}
  .topic-grid figure{margin:4px 0}
  .topic-grid .topic-text p{max-width:58ch}
