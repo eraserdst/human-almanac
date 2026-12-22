@@ -381,7 +381,12 @@ SCALE_CSS = """
  .btn{padding:10px 17px;min-height:44px;font-size:15px}
  figure{margin:16px 0;padding:14px 14px 10px}
  figure .fig-title{font-size:16px}
- figure svg{max-width:760px}
+ /* SVG text is sized for phone legibility (~24 units in a 720 viewBox),
+    so at desktop width it renders oversized and the figure runs tall;
+    capping the rendered width brings labels to ~20px and lets the
+    answer + figure share one screen. */
+ figure svg{max-width:600px}
+ figure.fig-wide svg{max-width:680px}
  figure.fig-wide{margin-left:-80px;margin-right:-80px}
  figcaption{font-size:13px;padding-top:7px;margin-top:6px}
  table{font-size:15px;margin:10px 0}
