@@ -348,13 +348,13 @@ SCALE_CSS = """
 @media (min-width:701px){
  body{font-size:16.5px;line-height:1.52}
  .wrap{max-width:1120px;padding:0 24px}
- .edition-bar{font-size:12.5px;padding:5px 0}
- .mast{padding:12px 0 8px}
- .wordmark .name{font-size:29px}
+ .edition-bar{font-size:12.5px;padding:3px 0}
+ .mast{padding:8px 0 4px}
+ .wordmark .name{font-size:26px}
  .wordmark .sub{font-size:12px}
  .edition{font-size:12.5px}
  nav.main{padding:4px 0}
- nav.main button,nav.main a{font-size:14.5px;padding:8px 11px;min-height:40px}
+ nav.main button,nav.main a{font-size:14.5px;padding:6px 11px;min-height:36px}
  .header-search input{padding:8px 11px;min-height:40px;font-size:15px}
  .header-search button{min-height:40px}
  .screen{padding:12px 0 48px}
@@ -385,8 +385,8 @@ SCALE_CSS = """
     so at desktop width it renders oversized and the figure runs tall;
     capping the rendered width brings labels to ~20px and lets the
     answer + figure share one screen. */
- figure svg{max-width:520px}
- figure.fig-wide svg{max-width:560px}
+ figure svg{max-width:500px}
+ figure.fig-wide svg{max-width:540px}
  figure.fig-wide{margin-left:-80px;margin-right:-80px}
  figcaption{font-size:13px;padding-top:7px;margin-top:6px}
  table{font-size:15px;margin:10px 0}
