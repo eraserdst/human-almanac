@@ -337,6 +337,78 @@ input[type=range]{cursor:pointer}
 /* HA_MOTION:END */
 """
 
+# Desktop scale (Alex, 2026-12-21: the site felt "slightly too zoomed in" —
+# a whole section would not fit on screen). ~12-15% smaller type, header,
+# figures, and spacing on pointer-sized screens so a section reads at a
+# glance; mobile is untouched (figure labels are already at their readable
+# floor there). Source of truth is SCALE_CSS here, re-injected on every run
+# like HA_MOTION so a Space export cannot silently revert the scale.
+SCALE_CSS = """
+/* HA_SCALE:BEGIN — desktop scale-down; source of truth is SCALE_CSS in build_text.py. */
+@media (min-width:701px){
+ body{font-size:16.5px;line-height:1.52}
+ .wrap{max-width:1120px;padding:0 24px}
+ .edition-bar{font-size:12.5px;padding:5px 0}
+ .mast{padding:12px 0 8px}
+ .wordmark .name{font-size:29px}
+ .wordmark .sub{font-size:12px}
+ .edition{font-size:12.5px}
+ nav.main{padding:4px 0}
+ nav.main button,nav.main a{font-size:14.5px;padding:8px 11px;min-height:40px}
+ .header-search input{padding:8px 11px;min-height:40px;font-size:15px}
+ .header-search button{min-height:40px}
+ .screen{padding:20px 0 48px}
+ h1{font-size:36px;margin-bottom:8px}
+ .hero h1{font-size:34px}
+ h2{font-size:23px;margin:26px 0 8px}
+ h3{font-size:15px;margin:18px 0 6px}
+ p{margin-bottom:10px}
+ .lede{font-size:19px;line-height:1.42}
+ .answer{font-size:19.5px;line-height:1.42;padding:13px 0}
+ .small{font-size:14px}
+ .crumb{margin-bottom:10px}
+ .crumb a,.crumb .copy-top{min-height:36px;padding:6px 4px}
+ .hero{gap:34px}
+ .searchbox{margin:14px 0 6px}
+ .searchrow input{padding:11px 14px;font-size:16px;min-height:46px}
+ .searchrow button{min-height:46px;padding:0 18px}
+ .contents{margin-top:18px}
+ .contents h2{font-size:18px;margin:10px 0 2px}
+ .domain-head{padding:10px 0 0}
+ .entry-row{padding:8px 0 8px 54px;min-height:40px}
+ .today-strip{padding:13px 15px;margin-top:16px}
+ .today-strip .q{font-size:18px}
+ .btn{padding:10px 17px;min-height:44px;font-size:15px}
+ figure{margin:16px 0;padding:14px 14px 10px}
+ figure .fig-title{font-size:16px}
+ figure svg{max-width:760px}
+ figure.fig-wide{margin-left:-80px;margin-right:-80px}
+ figcaption{font-size:13px;padding-top:7px;margin-top:6px}
+ table{font-size:15px;margin:10px 0}
+ caption{font-size:15.5px;padding:6px 0}
+ th,td{padding:8px 10px 8px 0}
+ .kv{margin:14px 0}
+ .kv div{padding:10px 12px 10px 0}
+ .kv .v{font-size:22px}
+ .cols{gap:34px}
+ .instrument{margin:14px 0}
+ .instrument a{padding:13px 0}
+ .instrument .claim{font-size:20px}
+ .instrument .why{font-size:14.5px}
+ .quiz-card,.daily-panel,.sharecard{padding:18px}
+ .opts{gap:8px;margin:14px 0}
+ .opts label{padding:11px 13px;min-height:46px}
+ .field input,.field select,.field textarea{padding:10px;min-height:44px}
+ .verdict{padding:13px 15px}
+ .verdict .claim{font-size:18px}
+ footer.site{padding:20px 0 32px}
+}
+@media (min-width:701px) and (max-width:1100px){
+ figure.fig-wide{margin-left:0;margin-right:0}
+}
+/* HA_SCALE:END */
+"""
+
 # Figure-animation hooks in the site's JS: class + pathLength so CSS can draw
 # curves in, fade their areas, and grow bars. Exact-string, idempotent.
 MOTION_HOOKS = [
@@ -570,6 +642,16 @@ def patch_index(html):
         new_html = html.replace("</style>", MOTION_CSS + "</style>", 1)
     else:
         fail("index.html: cannot find </style> to inject the HA_MOTION layer")
+    if new_html != html:
+        html, changed = new_html, True
+    # Desktop scale layer: same replace-or-inject treatment as motion.
+    scale_re = re.compile(r"\n?/\* HA_SCALE:BEGIN.*?/\* HA_SCALE:END \*/\n", re.S)
+    if scale_re.search(html):
+        new_html = scale_re.sub(lambda _: SCALE_CSS, html, count=1)
+    elif "</style>" in html:
+        new_html = html.replace("</style>", SCALE_CSS + "</style>", 1)
+    else:
+        fail("index.html: cannot find </style> to inject the HA_SCALE layer")
     if new_html != html:
         html, changed = new_html, True
     for old, new in MOTION_HOOKS:
